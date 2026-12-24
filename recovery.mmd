@@ -1,0 +1,13 @@
+flowchart TB
+    C["Catalog Service<br/>из любой рабочей зоны"] -->|"SQL/TLS 6432"| DB[("Managed PostgreSQL<br/>Каталог, векторы, индексы<br/>Хосты в a, b и d")]
+    DB -->|"Копии и WAL"| PG["Резервные копии БД<br/>30 дней"]
+    PG -->|"PITR до ошибки"| TEST["Отдельный кластер<br/>Сверка записей и индексов"]
+    B["Backup Worker<br/>Каждые 15 минут"] -->|"gRPC/TLS, список изменений"| C
+    B -->|"HTTPS, проверить<br/>исходную версию"| O["Object Storage<br/>STANDARD<br/>Оригиналы и миниатюры<br/>Копии в a, b и d"]
+    B -->|"HTTPS, CopyObject<br/>и проверка копии"| R["Object Storage<br/>COLD<br/>Отдельный бакет<br/>Версии и Object Lock"]
+    R -->|"HTTPS, получить версию"| V["Восстановление<br/>Проверка SHA-256"]
+    V -->|"HTTPS, вернуть оригинал"| O
+    classDef backup fill:#f2ecff,stroke:#7354a1
+    class R,PG backup
+    classDef data fill:#e0f2f1,stroke:#16766f
+    class DB,O data

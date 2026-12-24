@@ -1,0 +1,20 @@
+flowchart TB
+    C["Catalog Service<br/>Задания и outbox в PostgreSQL"]
+    C --> R["Outbox Relay<br/>Отправка заданий в<br/>Yandex Message Queue"]
+    subgraph Q[" "]
+        T["thumbnails<br/>Хранение 24 часа"]
+        I["indexing<br/>Хранение 4 суток"]
+        X["reindexing<br/>Хранение 24 часа"]
+    end
+    R -->|"HTTPS"| T
+    R -->|"HTTPS"| I
+    R -->|"HTTPS"| X
+    T -->|"Новая миниатюра"| W["Thumbnail Worker<br/>Работает без GPU"]
+    I -->|"Новые фото"| J["Index Worker<br/>Читает очереди, если GPU доступен"]
+    X -->|"При свободной мощности"| J
+    W -->|"HTTPS"| S["Object Storage<br/>Запись миниатюры"]
+    J -->|"gRPC с mTLS"| G["CLIP Service (GPU)<br/>Вектор изображения"]
+    classDef background fill:#f2ecff,stroke:#7354a1
+    classDef active fill:#e0f2f1,stroke:#16766f
+    class I,X,J,G background
+    class T,W,S active

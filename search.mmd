@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant F as Frontend
+    participant A as Photo API
+    participant G as CLIP Service (GPU)
+    participant T as CLIP Text CPU
+    participant C as Catalog Service
+    participant P as PostgreSQL
+    alt Поиск по описанию
+        F->>A: HTTPS, "собака на пляже"
+        Note over A,T: На весь запрос 2 с. Очередь не нужна.
+        alt GPU готов
+            A->>G: gRPC, преобразовать фразу
+            G-->>A: Вектор текста и версия модели
+        else GPU недоступен
+            A->>T: gRPC, та же фраза и версия модели
+            T-->>A: Вектор текста и версия модели
+        end
+        A->>C: gRPC, владелец, вектор текста и версия модели
+    else Найти похожие по снимку
+        F->>A: HTTPS, ID снимка
+        A->>C: gRPC, владелец и ID снимка
+        C->>P: SQL, прочитать вектор<br/>своего снимка
+    end
+    C->>P: SQL, сравнить векторы<br/>одной версии у владельца
+    P-->>C: Активные снимки
+    C-->>A: ID и даты снимков
+    A-->>F: Результаты поиска

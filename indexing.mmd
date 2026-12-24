@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant I as Index Worker
+    participant G as CLIP Service (GPU)
+    participant Q as Message Queue
+    participant C as Catalog Service
+    participant S as Object Storage
+    I->>G: gRPC, проверка готовности
+    alt GPU недоступен
+        Note over I,Q: Index Worker ждёт восстановления GPU и не читает очереди
+    else GPU готов
+        I->>Q: HTTPS, взять задание из indexing или reindexing
+        I->>C: gRPC, проверить фото, версию модели и задание
+        alt Результат ещё нужен
+            C-->>I: Ключ миниатюры
+            I->>S: HTTPS, прочитать миниатюру
+            I->>G: gRPC, вычислить вектор
+            G-->>I: Вектор и версия модели
+            I->>C: gRPC, записать вектор, если задание ещё актуально
+            C-->>I: Сохранено или устарело
+        else Задание устарело или уже выполнено
+            C-->>I: Пропустить обработку
+        end
+        I->>Q: HTTPS, удалить сообщение
+    end

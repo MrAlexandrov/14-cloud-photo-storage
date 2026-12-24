@@ -1,0 +1,16 @@
+flowchart TB
+    F["Frontend"] -->|"HTTPS, вход"| ID["OpenID Connect<br/>Провайдер входа"]
+    F -->|"HTTPS, сессия или токен"| API["Photo API"]
+    API -->|"gRPC с mTLS<br/>Список и поиск"| C["Catalog Service<br/>Проверка владельца"]
+    API -->|"gRPC с mTLS<br/>Скачивание"| M["Media Service"]
+    M -->|"gRPC с mTLS<br/>Проверить владельца"| C
+    C -->|"HTTPS, получить секрет"| L["Yandex Lockbox<br/>Пароль БД"]
+    C -->|"TLS 6432"| P[("Managed PostgreSQL")]
+    IAM["Yandex IAM<br/>Роли сервисных аккаунтов"] -.->|"Чтение секрета"| C
+    IAM -.->|"Доступ к рабочим файлам"| M
+    IAM -.->|"Копирование без удаления"| B["Backup Worker"]
+    M -->|"HTTPS, чтение и запись"| O["Рабочий бакет"]
+    B -->|"HTTPS, доступ<br/>к исходной версии"| O
+    B -->|"HTTPS, запись и чтение<br/>для проверки"| R["Резервный бакет"]
+    classDef priv fill:#e0f2f1,stroke:#16766f
+    class L,IAM,ID priv

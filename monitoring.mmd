@@ -1,0 +1,15 @@
+flowchart TB
+    S["Под приложения"] -->|"stdout и stderr"| F["Логи контейнера"]
+    S -->|"Метрики и трассы<br/>OTLP/gRPC 4317"| C["OpenTelemetry Collector<br/>Агент на каждом узле"]
+    F -->|"filelog"| C
+    C -->|"OTLP/gRPC 4317"| T["Jaeger<br/>Трассы"]
+    T <-->|"HTTPS"| J["OpenSearch<br/>Хранение 7 дней"]
+    C -->|"OTLP/HTTP"| L["Loki<br/>Логи"]
+    C -->|"Ответ на GET /metrics<br/>HTTP 9464, каждые 15 с"| P["Prometheus<br/>Метрики"]
+    L -->|"LogQL"| G["Grafana"]
+    T -->|"Jaeger Query"| G
+    P -->|"PromQL"| G
+    P -->|"HTTP"| A["Alertmanager"]
+    A -->|"HTTPS"| O["Дежурный"]
+    classDef store fill:#e0f2f1,stroke:#16766f
+    class P,L,J store

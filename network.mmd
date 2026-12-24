@@ -1,0 +1,28 @@
+flowchart TB
+    F["Frontend<br/>Браузер или приложение"] <-->|"DNS"| R["DNS-резолвер"]
+    R <-->|"A-запись"| DNS["Cloud DNS"]
+    F -->|"HTTPS 443"| IP["Application Load Balancer<br/>Публичный IP, TLS и WAF"]
+    subgraph V[" "]
+    IP --> A["ALB в ru-central1-a<br/>10.10.21.0/24"]
+    IP --> B["ALB в ru-central1-b<br/>10.10.22.0/24"]
+    IP --> D["ALB в ru-central1-d<br/>10.10.23.0/24"]
+    A -->|"HTTPS 30443"| KA["Kubernetes в зоне a<br/>10.10.1.0/24"]
+    B -->|"HTTPS 30443"| KB["Kubernetes в зоне b<br/>10.10.2.0/24"]
+    D -->|"HTTPS 30443"| KD["Kubernetes в зоне d<br/>10.10.3.0/24"]
+    B -.->|"В другую зону"| KD
+    KA -->|"TCP 8443"| S
+    KB -->|"TCP 8443"| S
+    KD -->|"TCP 8443"| S
+    S["Photo API в общей VPC<br/>Внутри кластера mTLS"]
+    S -->|"gRPC"| C["Catalog Service"]
+    S -->|"gRPC"| M["Media Service"]
+    C -->|"TLS 6432"| P[("PostgreSQL в зоне a<br/>Основной хост<br/>10.10.11.0/24")]
+    P -->|"WAL"| PB[("Реплика в зоне b<br/>10.10.12.0/24")]
+    P -->|"WAL"| PD[("Реплика в зоне d<br/>10.10.13.0/24")]
+    M -->|"HTTPS 443"| NAT["NAT Gateway"]
+    end
+    NAT -->|"HTTPS 443"| O["Object Storage<br/>Зоны a, b и d"]
+    classDef alb fill:#e0f2f1,stroke:#16766f
+    classDef db fill:#f2ecff,stroke:#7354a1
+    class IP,A,B,D alb
+    class P,PB,PD db

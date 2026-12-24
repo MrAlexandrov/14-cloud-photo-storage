@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant M as Media Service
+    participant S as Object Storage
+    participant C as Catalog Service
+    participant DB as PostgreSQL
+    participant Q as Message Queue
+    participant T as Thumbnail Worker
+    M->>C: gRPC, проверить квоту и записать ключ
+    M->>S: HTTPS PUT<br/>Оригинал
+    M->>C: gRPC, подтвердить загрузку
+    C->>DB: SQL, записать карточку<br/>и задание в outbox
+    DB-->>C: Транзакция завершена
+    C-->>M: ID фото, можно ответить клиенту
+    C->>Q: HTTPS, Outbox Relay отправляет задание в thumbnails
+    T->>Q: HTTPS, взять задание
+    T->>C: gRPC, проверить версию фото и получить ключ
+    T->>S: HTTPS GET, прочитать оригинал
+    T->>T: Уменьшить фото
+    T->>S: HTTPS PUT, сохранить миниатюру
+    T->>C: gRPC, передать ключ миниатюры и версию фото
+    C->>DB: SQL, сохранить ключ и<br/>задание для indexing
+    C-->>T: Готово
+    T->>Q: HTTPS, удалить сообщение

@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant F as Frontend
+    participant A as Photo API
+    participant M as Media Service
+    participant C as Catalog Service
+    participant DB as PostgreSQL
+    participant S as Object Storage
+    F->>A: HTTPS, сессия<br/>GET /photos/42/original
+    A->>A: Проверить сессию
+    A->>M: gRPC/TLS, ID фото 42<br/>и ID пользователя
+    M->>C: gRPC/TLS, проверить<br/>доступ к фото 42
+    C->>DB: SQL/TLS, найти фото<br/>этого владельца
+    alt Фото доступно
+        DB-->>C: Запись с ключом объекта
+        C-->>M: Ключ оригинала
+        M->>S: HTTPS, GetObject с правами сервиса
+        S-->>M: Байты файла
+        M-->>A: Поток данных
+        A-->>F: 200 OK, файл
+    else Чужое, удалённое или неизвестное фото
+        DB-->>C: Нет доступной записи
+        C-->>M: Не найдено
+        M-->>A: Не найдено
+        A-->>F: 404, бакет не запрашиваем
+    end
